@@ -60,9 +60,10 @@ TRANSIENT_HTTP_STATUS_CODES = {429, 502, 503, 504}
 DEFAULT_HTTP_TIMEOUT = 30
 
 
-class _OwnershipTransportLogger(logging.LoggerAdapter):
+class _TransportLogger(logging.LoggerAdapter):
     def isEnabledFor(self, level: int) -> bool:
-        # WebSocket frame tracing includes credentials in the message body.
+        # websockets' DEBUG tracing writes handshake headers (API key, bearer
+        # token) and frame payloads (execution claims) in clear text.
         return level >= logging.INFO and super().isEnabledFor(level)
 
 
@@ -444,11 +445,7 @@ def connect_direct(
                 if require_execution_ownership
                 else None
             ),
-            logger=(
-                _OwnershipTransportLogger(logging.getLogger("websockets.client"))
-                if require_execution_ownership
-                else None
-            ),
+            logger=_TransportLogger(logging.getLogger("websockets.client")),
         )
 
     @tenacity.retry(
