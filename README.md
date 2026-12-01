@@ -347,6 +347,12 @@ users may find useful:
     to you, if you need to pin your usage to a particular, supported
     WherobotsDB version. Defaults to the latest, most-optimized version
     of WherobotsDB available to your subscription.
+* `environment_preset_id`: the ID of one of your organization's
+    environment presets to start the SQL session with. Defaults to your
+    organization's default preset.
+* `environment_override_preset_id`: the ID of one of your organization's
+    override presets to layer on the environment preset. Defaults to your
+    organization's default override preset.
 * `session_type`: `"single"` or `"multi"`; if set to `"single"`, then
     each call to `connect()` establishes an exclusive connection to a
     distinct and dedicated Wherobots runtime; if set to "multi", then

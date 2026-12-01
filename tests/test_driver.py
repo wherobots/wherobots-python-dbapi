@@ -102,6 +102,33 @@ def _run_connect_full(
     return post_kwargs, cd_kwargs
 
 
+class TestConnectEnvironmentPresets:
+    """Presets reach the API only when asked for."""
+
+    @patch("wherobots.db.driver.requests.get")
+    @patch("wherobots.db.driver.requests.post")
+    def test_presets_are_sent_in_the_body(self, mock_post, mock_get):
+        kwargs = _run_connect(
+            mock_post,
+            mock_get,
+            environment_preset_id="preset-1",
+            environment_override_preset_id="override-1",
+        )
+        assert kwargs["json"]["environmentPresetId"] == "preset-1"
+        assert kwargs["json"]["environmentOverridePresetId"] == "override-1"
+
+    @patch("wherobots.db.driver.requests.get")
+    @patch("wherobots.db.driver.requests.post")
+    def test_omitted_presets_leave_the_body_unchanged(self, mock_post, mock_get):
+        kwargs = _run_connect(mock_post, mock_get)
+        assert kwargs["json"] == {
+            "runtimeId": None,
+            "shutdownAfterInactiveSeconds": None,
+            "version": None,
+            "sessionType": "multi",
+        }
+
+
 class TestConnectSessionKey:
     """session_key reaches the API, and the API's fallback reaches the caller."""
 
