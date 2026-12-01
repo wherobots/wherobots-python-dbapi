@@ -8,6 +8,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 import requests
+from websockets.client import ClientProtocol
+from websockets.uri import parse_uri
 
 from wherobots.db.constants import DEFAULT_CLOSE_TIMEOUT_SECONDS
 from wherobots.db.driver import (
@@ -579,6 +581,75 @@ class TestConnectDirectWebSocket:
         conn.close()
         _, kwargs = mock_ws.call_args
         assert kwargs["close_timeout"] == DEFAULT_CLOSE_TIMEOUT_SECONDS
+
+
+def _send_handshake_request(*, uri, additional_headers, logger, **_):
+    """Stand-in for websockets' connect that sends its real handshake request.
+
+    ``ClientProtocol.send_request`` is where websockets traces each request
+    header at DEBUG, so this exercises the same logging the real connect does.
+    """
+    protocol = ClientProtocol(parse_uri(uri), logger=logger)
+    request = protocol.connect()
+    request.headers.update(additional_headers)
+    protocol.send_request(request)
+    return MagicMock()
+
+
+SECRET = "s3cr3t-credential-value"
+
+
+class TestCredentialsStayOutOfDebugLogs:
+    def test_unfiltered_handshake_trace_exposes_headers(self, caplog):
+        caplog.set_level(logging.DEBUG)
+        _send_handshake_request(
+            uri="wss://compute.example.com/sql/org/session-id",
+            additional_headers={"X-API-Key": SECRET},
+            logger=None,
+        )
+        assert SECRET in caplog.text
+
+    @pytest.mark.parametrize(
+        "headers",
+        [{"X-API-Key": SECRET}, {"Authorization": f"Bearer {SECRET}"}],
+        ids=["api key", "token"],
+    )
+    @pytest.mark.parametrize("require_execution_ownership", [False, True])
+    def test_connect_direct(self, caplog, headers, require_execution_ownership):
+        caplog.set_level(logging.DEBUG)
+        with (
+            patch(
+                "wherobots.db.driver.websockets.sync.client.connect",
+                side_effect=_send_handshake_request,
+            ),
+            patch("wherobots.db.driver.Connection"),
+        ):
+            connect_direct(
+                uri="wss://compute.example.com/sql/org/session-id",
+                headers=headers,
+                require_execution_ownership=require_execution_ownership,
+            )
+        assert SECRET not in caplog.text
+
+    @pytest.mark.parametrize(
+        "credential",
+        [{"api_key": SECRET}, {"token": SECRET}],
+        ids=["api key", "token"],
+    )
+    @patch("wherobots.db.driver.requests.get")
+    @patch("wherobots.db.driver.requests.post")
+    def test_connect(self, mock_post, mock_get, caplog, credential):
+        caplog.set_level(logging.DEBUG)
+        _mock_ready_session(mock_post, mock_get)
+        with (
+            patch(
+                "wherobots.db.driver.websockets.sync.client.connect",
+                side_effect=_send_handshake_request,
+            ),
+            patch("wherobots.db.driver.Connection"),
+        ):
+            connect(**credential)
+        assert SECRET not in caplog.text
 
 
 class TestWherobotsClientHeader:
