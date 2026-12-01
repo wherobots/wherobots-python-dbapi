@@ -248,9 +248,10 @@ def connect(
         body["sessionKey"] = session_key
     if session_key_exclusive:
         body["sessionKeyExclusive"] = True
-    if environment_preset_id is not None:
+    # An empty ID means the default, and must not split session reuse from it.
+    if environment_preset_id:
         body["environmentPresetId"] = environment_preset_id
-    if environment_override_preset_id is not None:
+    if environment_override_preset_id:
         body["environmentOverridePresetId"] = environment_override_preset_id
 
     try:

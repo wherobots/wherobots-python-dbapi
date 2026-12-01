@@ -128,6 +128,43 @@ class TestConnectEnvironmentPresets:
             "sessionType": "multi",
         }
 
+    @pytest.mark.parametrize(
+        ("param", "field"),
+        [
+            ("environment_preset_id", "environmentPresetId"),
+            ("environment_override_preset_id", "environmentOverridePresetId"),
+        ],
+    )
+    @pytest.mark.parametrize("value", [None, ""])
+    @patch("wherobots.db.driver.requests.get")
+    @patch("wherobots.db.driver.requests.post")
+    def test_each_unset_preset_is_omitted(
+        self, mock_post, mock_get, param, field, value
+    ):
+        """An empty ID means the default, so it must not change session reuse."""
+        kwargs = _run_connect(mock_post, mock_get, **{param: value})
+        assert field not in kwargs["json"]
+
+    @pytest.mark.parametrize(
+        ("param", "field"),
+        [
+            ("environment_preset_id", "environmentPresetId"),
+            ("environment_override_preset_id", "environmentOverridePresetId"),
+        ],
+    )
+    @patch("wherobots.db.driver.requests.get")
+    @patch("wherobots.db.driver.requests.post")
+    def test_each_preset_is_sent_alone(self, mock_post, mock_get, param, field):
+        kwargs = _run_connect(mock_post, mock_get, **{param: "p-1"})
+        assert kwargs["json"][field] == "p-1"
+        assert (
+            len(
+                {"environmentPresetId", "environmentOverridePresetId"}
+                & kwargs["json"].keys()
+            )
+            == 1
+        )
+
 
 class TestConnectSessionKey:
     """session_key reaches the API, and the API's fallback reaches the caller."""

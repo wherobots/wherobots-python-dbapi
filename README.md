@@ -349,7 +349,9 @@ users may find useful:
     of WherobotsDB available to your subscription.
 * `environment_preset_id`: the ID of one of your organization's
     environment presets to start the SQL session with. Defaults to your
-    organization's default preset.
+    organization's default preset. When the preset pins a WherobotsDB
+    version and `version` is omitted, the session uses the preset's
+    version; an explicit `version` takes precedence.
 * `environment_override_preset_id`: the ID of one of your organization's
     override presets to layer on the environment preset. Defaults to your
     organization's default override preset.
