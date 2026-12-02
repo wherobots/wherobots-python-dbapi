@@ -142,6 +142,8 @@ def connect(
     reconnect_timeout_seconds: Union[float, None] = DEFAULT_RECONNECT_TIMEOUT_SECONDS,
     session_key_exclusive: bool = False,
     require_execution_ownership: bool = False,
+    environment_preset_id: Union[str, None] = None,
+    environment_override_preset_id: Union[str, None] = None,
 ) -> Connection:
     """Create a connection to a Wherobots SQL session.
 
@@ -186,6 +188,11 @@ def connect(
         another client. Requires ``session_key``. The connection's
         ``session_key_exclusive`` says whether the API did.
     :param require_execution_ownership: See :func:`connect_direct`.
+    :param environment_preset_id: The environment preset to start the SQL
+        session with. When omitted, your organization's default preset is used.
+    :param environment_override_preset_id: The override preset to layer on the
+        environment preset. When omitted, your organization's default override
+        is used.
     """
     if not token and not api_key:
         raise ValueError("At least one of `token` or `api_key` is required")
@@ -242,6 +249,11 @@ def connect(
         body["sessionKey"] = session_key
     if session_key_exclusive:
         body["sessionKeyExclusive"] = True
+    # An empty ID means the default, and must not split session reuse from it.
+    if environment_preset_id:
+        body["environmentPresetId"] = environment_preset_id
+    if environment_override_preset_id:
+        body["environmentOverridePresetId"] = environment_override_preset_id
 
     try:
         resp = requests.post(
