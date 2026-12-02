@@ -1862,7 +1862,7 @@ wheels = [
 
 [[package]]
 name = "wherobots-python-dbapi"
-version = "0.34.0"
+version = "0.35.0"
 source = { editable = "." }
 dependencies = [
     { name = "cbor2" },
